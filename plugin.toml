@@ -9,15 +9,15 @@ dependencies = ["gigactl", "busctl"]
 
 [[widget]]
 id = "gigactl"
-entry = "widget.luau"
+entry = "scripts/widget.luau"
 
 [[panel]]
 id = "panel"    
-entry = "panel.luau"
+entry = "scripts/panel.luau"
 placement = "attached"
 open_near_click = true
 width = 580
 
 [[service]]
 id = "service"
-entry = "service.luau"
+entry = "scripts/service.luau"
