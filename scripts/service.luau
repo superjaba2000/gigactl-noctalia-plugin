@@ -1,18 +1,39 @@
-local PLUGIN_ID = "superjaba2000/gigactl-noctalia-plugin"
-local MAX_FAN_ATTEMPTS = 3
-local UPDATE_INTERVAL = 800
-local Color = require("./color.luau")
-local Gigactl = require("./gigactl.luau")
+local SERVICE = "io.github.smairio.gigactl"
+local PATH = "/io/github/smairio/gigactl"
+local INTERFACE = "io.github.smairio.gigactl.Control"
 
-local function sendToPanelAndWidget(event, payload)
-    noctalia.runAsync({"noctalia", "msg", "plugin", PLUGIN_ID .. ":panel", "all", event, payload })
-    noctalia.runAsync({"noctalia", "msg", "plugin", PLUGIN_ID .. ":widget", "all", event, payload })
+function call(method, signature, arguments, callback)
+    local command = {
+        "busctl",
+        "--system",
+        "call",
+        SERVICE,
+        PATH,
+        INTERFACE,
+        method,
+        signature,
+    }
+
+    for _, argument in ipairs(arguments) do
+        table.insert(command, argument)
+    end
+
+    noctalia.runAsync(command, callback)
 end
 
-local fanSpeedBusy = false
-local pendingFanSpeed = nil
+function readProperty(property, callback)
+    noctalia.runAsync({
+        "busctl",
+        "--system",
+        "get-property",
+        SERVICE,
+        PATH,
+        INTERFACE,
+        property,
+    }, callback)
+end
 
-local function pleaseSetBrightness(brightness)
+noctalia.state.watch("keyboard-brightness", function(brightness)
     brightness = tonumber(brightness)
 
     if not brightness or brightness < 0 or brightness > 255 then
@@ -20,130 +41,42 @@ local function pleaseSetBrightness(brightness)
         return
     end
 
-    brightness = math.floor(brightness)
-
-    Gigactl.call("SetKeyboardBrightness", "u", {
-        tostring(brightness),
+    call("SetKeyboardBrightness", "u", {
+        tostring(math.floor(brightness)),
     }, function(result)
         if result.exitCode ~= 0 then
             noctalia.notify(noctalia.tr("messages.brightness_error") .. tostring(result.stderr))
             noctalia.log("gigactl: failed to set keyboard brightness to " .. tostring(brightness) .. ": " .. tostring(result.stderr))
             return
         end
-
-        noctalia.state.set("keyboard-brightness", brightness)
-        sendToPanelAndWidget("set-keyboard-brightness", tostring(brightness))
     end)
-end
+end)
 
-local function pleaseChangeColor(color)
-    if type(color) ~= "string" then
-        noctalia.notify(noctalia.tr("messages.invalid_color"))
-        return
-    end
-
-    local hex = color:match("^#(%x%x%x%x%x%x)$")
-    if not hex then
-        noctalia.notify(noctalia.tr("messages.invalid_color"))
-        return
-    end
-
-    local r = tonumber(hex:sub(1, 2), 16)
-    local g = tonumber(hex:sub(3, 4), 16)
-    local b = tonumber(hex:sub(5, 6), 16)
-    local hex0 = string.format("%02X%02X%02X", r, g, b)
-    local normalizedColor = "#" .. hex0:upper()
-    r, g, b = Color.increaseSaturation(r, g, b, 1.3)
-
-    Gigactl.call("SetKeyboardColor", "uuu", {
-        tostring(r),
-        tostring(g),
-        tostring(b),
-    }, function(result)
-        if result.exitCode ~= 0 then
-            noctalia.notify(noctalia.tr("messages.color_error") .. tostring(result.stderr))
-            return
-        end
-
-        noctalia.state.set("keyboard-color", normalizedColor)
-        sendToPanelAndWidget("set-keyboard-color", normalizedColor)
-    end)
-end
-
-local function pleaseSetFanSpeed(speed, attempt)
-    speed = tonumber(speed)
-    attempt = attempt or 1
+function updateManualFanSpeed() 
+    local speed = noctalia.state.get("manual-fan-speed") or 24
 
     if not speed or speed < 0 or speed > 100 then
         noctalia.notify(noctalia.tr("messages.invalid_speed"))
         return
     end
 
-    speed = math.floor(speed)
-
-    if fanSpeedBusy then
-        pendingFanSpeed = speed
-        return
-    end
-
-    fanSpeedBusy = true
-
-    local function finish()
-        if pendingFanSpeed ~= nil then
-            local nextSpeed = pendingFanSpeed
-            pendingFanSpeed = nil
-            fanSpeedBusy = false
-            pleaseSetFanSpeed(nextSpeed, 1)
-        else
-            fanSpeedBusy = false
+    call("SetFanDuty", "uu", {
+        "0",
+        tostring(math.floor(speed)),
+    }, function(result)
+        if result.exitCode == 0 then
+            return
         end
-    end
 
-    local executeWithAttempt
+        noctalia.state.set("manual-fan-speed", 24)
+        noctalia.state.set("active-profile", "balanced")
 
-    local function execute()
-        Gigactl.call("SetFanDuty", "uu", {
-            "0",
-            tostring(speed),
-        }, function(result)
-            if result.exitCode == 0 then
-                noctalia.state.set("manual-fan-speed", speed)
-                noctalia.state.set("active-profile", "manual")
-                sendToPanelAndWidget("set-fan-speed", tostring(speed))
-                sendToPanelAndWidget("set-profile", "manual")
-                finish()
-                return
-            end
-
-            if pendingFanSpeed ~= nil then
-                local nextSpeed = pendingFanSpeed
-                pendingFanSpeed = nil
-                speed = nextSpeed
-                executeWithAttempt(1)
-                return
-            end
-
-            if attempt < MAX_FAN_ATTEMPTS then
-                executeWithAttempt(attempt + 1)
-                return
-            end
-
-            noctalia.notify(noctalia.tr("messages.fan_error"))
-            noctalia.log("gigactl: failed to set fan speed to " .. tostring(speed) .. ": " .. tostring(result.stderr))
-
-            finish()
-        end)
-    end
-
-    executeWithAttempt = function(nextAttempt)
-        attempt = nextAttempt
-        execute()
-    end
-
-    execute()
+        noctalia.notify(noctalia.tr("messages.fan_error"))
+        noctalia.log("gigactl: failed to set fan speed to " .. tostring(speed) .. ": " .. tostring(result.stderr))
+    end)
 end
 
-local function pleaseSetProfile(profile)
+noctalia.state.watch("active-profile", function(profile)
     local profiles = {
         quiet = true,
         balanced = true,
@@ -158,85 +91,21 @@ local function pleaseSetProfile(profile)
     end
 
     if profile == "manual" then
-        local fanSpeed = noctalia.state.get("manual-fan-speed") or 0
-        pleaseSetFanSpeed(fanSpeed)
+        updateManualFanSpeed()
     else
-        pendingFanSpeed = nil
-        Gigactl.call("SetProfile", "s", {
+        call("SetProfile", "s", {
             profile,
         }, function(result)
             if result.exitCode ~= 0 then
                 noctalia.notify(noctalia.tr("messages.profile_error") .. tostring(result.stderr))
+                -- actually it will become "auto" (firmware), not "balanced"
+                noctalia.state.set("active-profile", "balanced")
                 return
             end
-
-            noctalia.state.set("active-profile", profile)
-            sendToPanelAndWidget("set-profile", profile)
         end)
-        return
     end
-end
+end)
 
-
-function onIpc(event, payload)
-    if event == "please-set-profile" then
-        pleaseSetProfile(payload)
-        return
-    end
-
-    if event == "please-set-fan-speed" then
-        pleaseSetFanSpeed(payload)
-        return
-    end
-
-    if event == "please-set-keyboard-brightness" then
-        pleaseSetBrightness(payload)
-        return
-    end
-
-    if event == "please-change-keyboard-color" then
-        pleaseChangeColor(payload)
-        return
-    end
-
-    if event == "please-set-keyboard-color-sync" then
-        noctalia.state.set("keyboard-color-sync", payload == "true")
-        sendToPanelAndWidget("set-keyboard-color-sync", payload)
-        return
-    end
-end
-
-local function readProfile()
-    Gigactl.readProperty("ActiveProfile", function(result)
-        if result.exitCode ~= 0 then
-            noctalia.notify(noctalia.tr("messages.read_profile_error"))
-            return
-        end
-
-        local profile = result.stdout:match('"([^"]+)"')
-
-        if profile ~= noctalia.state.get("active-profile") then
-            noctalia.state.set("active-profile", profile)
-            sendToPanelAndWidget("set-profile", profile)
-        end
-    end)
-end
-
-function onEnable()
-    readProfile()
-end
-
-function update()
-    noctalia.setUpdateInterval(UPDATE_INTERVAL)
-
-    readProfile()
-    local systemColorKey = noctalia.state.get("system-color-key") or "secondary"
-    local systemColor = noctalia.getColor(systemColorKey) or "#FFFFFF"
-    local normalizedColor = Color.normalizedSaturatedColor(systemColor)
-    local keyboardColorSync = noctalia.state.get("keyboard-color-sync") or false
-    local keyboardColor = noctalia.state.get("keyboard-color") or "#FFFFFF"
-
-    if keyboardColorSync and (normalizedColor ~= keyboardColor) then
-        pleaseChangeColor(systemColor)
-    end
-end
+noctalia.state.watch("manual-fan-speed", function(speed)
+    updateManualFanSpeed()
+end)

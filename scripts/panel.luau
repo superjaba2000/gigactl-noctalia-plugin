@@ -1,39 +1,28 @@
 local PLUGIN_ID = "superjaba2000/gigactl-noctalia-plugin"
 
-local function sendToService(event, payload)
-    noctalia.runAsync({"noctalia", "msg", "plugin", PLUGIN_ID .. ":service", "all", event, payload })
-end
-
 local function formatPercentage(value)
     local text = tostring(value) .. "%"
     return string.rep(" ", 4 - #text) .. text
 end
 
+local colorKeyMap = {
+    primary   = 0,
+    secondary = 1,
+    tertiary  = 2,
+    error     = 3,
+}
+
 local function createPanel()
     local activeProfile = noctalia.state.get("active-profile") or "unknown"
-    local manualFanSpeed = noctalia.state.get("manual-fan-speed") or 24
+    local manualFanSpeed = noctalia.state.get("manual-fan-speed") or 0
+    local CPUFanSpeed = noctalia.state.get("cpu-fan-speed") or 0
+    local GPUFanSpeed = noctalia.state.get("gpu-fan-speed") or 0
+    local keyboardColor = noctalia.state.get("keyboard-color") or "#FFFFFF"
     local keyboardBrightness = noctalia.state.get("keyboard-brightness") or 0
     local keyboardColorSync = noctalia.state.get("keyboard-color-sync") or false
     local systemColorKey = noctalia.state.get("system-color-key") or "secondary"
-    local keyboardColor
 
-    if keyboardColorSync then
-        keyboardColor = noctalia.getColor(systemColorKey) or "#FFFFFF"
-    else
-        keyboardColor = noctalia.state.get("keyboard-color") or "#FFFFFF"
-    end
-
-    local selectedColorKeyIndex = 0
-
-    if systemColorKey == "primary" then
-        selectedColorKeyIndex = 0
-    elseif systemColorKey == "secondary" then
-        selectedColorKeyIndex = 1
-    elseif systemColorKey == "tertiary" then
-        selectedColorKeyIndex = 2
-    elseif systemColorKey == "error" then
-        selectedColorKeyIndex = 3
-    end
+    local selectedColorKeyIndex = colorKeyMap[systemColorKey]
 
     return ui.column({
         gap = 8,
@@ -53,7 +42,7 @@ local function createPanel()
                 flexGrow = 1,
                 selected = activeProfile == "quiet",
                 onClick = function() 
-                    sendToService("please-set-profile", "quiet") 
+                    noctalia.state.set("active-profile", "quiet")
                 end,
             }),
             ui.button({
@@ -61,7 +50,7 @@ local function createPanel()
                 flexGrow = 1,
                 selected = activeProfile == "balanced",
                 onClick = function() 
-                    sendToService("please-set-profile", "balanced") 
+                    noctalia.state.set("active-profile", "balanced")
                 end,
             }),
             ui.button({
@@ -69,7 +58,7 @@ local function createPanel()
                 flexGrow = 1,
                 selected = activeProfile == "performance",
                 onClick = function() 
-                    sendToService("please-set-profile", "performance") 
+                    noctalia.state.set("active-profile", "performance")
                 end,
             }),
             ui.button({
@@ -77,7 +66,7 @@ local function createPanel()
                 flexGrow = 1,
                 selected = activeProfile == "max",
                 onClick = function() 
-                    sendToService("please-set-profile", "max") 
+                    noctalia.state.set("active-profile", "max")
                 end,
             }),
         }),
@@ -88,7 +77,7 @@ local function createPanel()
                 flexGrow = 1,
                 selected = activeProfile == "manual",
                 onClick = function() 
-                    sendToService("please-set-profile", "manual") 
+                    noctalia.state.set("active-profile", "manual")
                 end,
             }),
 
@@ -103,13 +92,13 @@ local function createPanel()
 
                     onChange = function(value)
                         noctalia.state.set("manual-fan-speed", tonumber(value))
-                        panel.render(createPanel())
+                        rerender()
                     end,
 
                     onDragEnd = function()
-                        local speed = noctalia.state.get("manual-fan-speed") or 0
-
-                        sendToService("please-set-fan-speed", tostring(speed))
+                        -- onChange() dublicate
+                        -- noctalia.state.set("manual-fan-speed", tonumber(value))
+                        -- panel.render(createPanel())
                     end,
                 }),
 
@@ -139,15 +128,14 @@ local function createPanel()
 
                 ui.row({ gap = 8, align = "center", flexGrow = 3 }, {
                     ui.slider({
-                        value = noctalia.state.get("keyboard-brightness") or 0,
+                        value = keyboardBrightness,
                         min = 0,
                         max = 100,
                         step = 1,
                         flexGrow = 3,
                         onChange = function(value)
                             noctalia.state.set("keyboard-brightness", tonumber(value))
-                            panel.render(createPanel())
-                            sendToService("please-set-keyboard-brightness", tostring(value))
+                            rerender()
                         end,
                     }),
                     ui.label({
@@ -190,29 +178,15 @@ local function createPanel()
                         end
 
                         noctalia.state.set("system-color-key", colorKey)
-
-                        if keyboardColorSync then
-                            local systemColor = noctalia.getColor(colorKey) or "#FFFFFF"
-                            sendToService("please-change-keyboard-color", systemColor)
-                        end
-
-                        panel.render(createPanel())
+                        rerender()
                     end,
                 }),
                 ui.toggle({
                     flexGrow = 0,
                     checked = keyboardColorSync,
                     onChange = function(value)
-                        noctalia.state.set("keyboard-color-sync", value)
-                        sendToService("please-set-keyboard-color-sync", tostring(value))
-
-                        if value then
-                            local systemColorKey = noctalia.state.get("system-color-key") or "secondary"
-                            local systemColor = noctalia.getColor(systemColorKey) or "#FFFFFF"
-                            sendToService("please-change-keyboard-color", systemColor)
-                        end
-
-                        panel.render(createPanel())
+                        noctalia.state.set("keyboard-color-sync", value == "true")
+                        rerender()
                     end,
                 }),
             }),
@@ -227,17 +201,12 @@ local function createPanel()
                     flexGrow = 3,
                     inputs = "hex",
                     enabled = not keyboardColorSync,
+                    -- visible = not keyboardColorSync,
                     onChange = function(color)
                         noctalia.state.set("keyboard-color", color)
-                        sendToService("please-change-keyboard-color", color)
-                        keyboardColor = color
-                        --panel.render(createPanel())
                     end,
                     onChangeEnd = function(color)
                         noctalia.state.set("keyboard-color", color)
-                        sendToService("please-change-keyboard-color", color)
-                        keyboardColor = color
-                        --panel.render(createPanel())
                     end,
                 }),
             }),
@@ -245,17 +214,18 @@ local function createPanel()
     })
 end
 
-function onIpc(event, payload)
-    if event == "set-profile"
-        or event == "set-fan-speed"
-        or event == "set-keyboard-brightness"
-        --or event == "set-keyboard-color"
-        or event == "set-keyboard-color-sync"
-    then
-        panel.render(createPanel())
-    end
+function rerender() 
+    panel.render(createPanel())
 end
 
+noctalia.state.watch("active-profile", function(profile)
+    rerender()
+end)
+
+noctalia.state.watch("keyboard-brightness", function(profile)
+    rerender()
+end)
+
 function onOpen()
-    panel.render(createPanel())
+    rerender()
 end
