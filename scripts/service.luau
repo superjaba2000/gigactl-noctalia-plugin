@@ -1,6 +1,5 @@
--- TODO move interval and multiplier to config
-local UPDATE_INTERVAL = 800
-local SATURATION_MULTIPLIER = 1.4
+local DEFAULT_UPDATE_INTERVAL = 800
+local DEFAULT_SATURATION_MULTIPLIER = 1.4
 
 local SERVICE = "io.github.smairio.gigactl"
 local PATH = "/io/github/smairio/gigactl"
@@ -134,7 +133,7 @@ noctalia.state.watch("keyboard-brightness", function(brightness)
     end)
 end)
 
-local function increaseSaturation(r, g, b, factor)
+local function increaseColorSaturation(r, g, b)
     r, g, b = r / 255, g / 255, b / 255
 
     local max = math.max(r, g, b)
@@ -159,7 +158,9 @@ local function increaseSaturation(r, g, b, factor)
         h = h * 60
     end
 
-    s = math.min(1, s * factor)
+    local saturationMultiplier = tonumber(noctalia.getConfig("saturation_multiplier"))
+        or DEFAULT_SATURATION_MULTIPLIER
+    s = math.min(1, s * saturationMultiplier)
 
     local c = v * s
     local x = c * (1 - math.abs((h / 60) % 2 - 1))
@@ -219,7 +220,7 @@ function updateKeyboardColor()
     -- increase saturation only for system colors
     -- because manually picked user can increase by himself
     if noctalia.state.get("sync-keyboard-color") then
-        r, g, b = increaseSaturation(r, g, b, SATURATION_MULTIPLIER)
+        r, g, b = increaseColorSaturation(r, g, b)
     end
 
     call("SetKeyboardColor", "uuu", {
@@ -261,7 +262,9 @@ end)
 -- Get current data
 
 function update()
-    noctalia.setUpdateInterval(UPDATE_INTERVAL)
+    local updateInterval = tonumber(noctalia.getConfig("update_interval"))
+        or DEFAULT_UPDATE_INTERVAL
+    noctalia.setUpdateInterval(updateInterval)
 
     readProperty("ActiveProfile", function(result)
         if result.exitCode ~= 0 then

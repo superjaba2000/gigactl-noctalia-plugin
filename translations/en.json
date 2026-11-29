@@ -1,4 +1,14 @@
 {
+  "settings": {
+    "interval": {
+      "label": "Update interval",
+      "description": "How often the service checks gigactl, in ms."
+    },
+    "saturation_multiplier": {
+      "label": "System color saturation",
+      "description": "Saturation multiplier applied to synchronized system colors."
+    }
+  },
   "panel": {
     "cooling": {
       "title": "Cooling profile",
