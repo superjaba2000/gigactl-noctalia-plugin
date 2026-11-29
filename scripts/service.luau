@@ -1,4 +1,6 @@
-local UPDATE_INTERVAL = 8000
+-- TODO move interval and multiplier to config
+local UPDATE_INTERVAL = 800
+local SATURATION_MULTIPLIER = 1.4
 
 local SERVICE = "io.github.smairio.gigactl"
 local PATH = "/io/github/smairio/gigactl"
@@ -132,6 +134,59 @@ noctalia.state.watch("keyboard-brightness", function(brightness)
     end)
 end)
 
+local function increaseSaturation(r, g, b, factor)
+    r, g, b = r / 255, g / 255, b / 255
+
+    local max = math.max(r, g, b)
+    local min = math.min(r, g, b)
+    local delta = max - min
+
+    local h, s, v = 0, 0, max
+
+    if max ~= 0 then
+        s = delta / max
+    end
+
+    if delta ~= 0 then
+        if max == r then
+            h = ((g - b) / delta) % 6
+        elseif max == g then
+            h = (b - r) / delta + 2
+        else
+            h = (r - g) / delta + 4
+        end
+
+        h = h * 60
+    end
+
+    s = math.min(1, s * factor)
+
+    local c = v * s
+    local x = c * (1 - math.abs((h / 60) % 2 - 1))
+    local m = v - c
+
+    local rp, gp, bp
+
+    if h < 60 then
+        rp, gp, bp = c, x, 0
+    elseif h < 120 then
+        rp, gp, bp = x, c, 0
+    elseif h < 180 then
+        rp, gp, bp = 0, c, x
+    elseif h < 240 then
+        rp, gp, bp = 0, x, c
+    elseif h < 300 then
+        rp, gp, bp = x, 0, c
+    else
+        rp, gp, bp = c, 0, x
+    end
+
+    return
+        math.floor((rp + m) * 255 + 0.5),
+        math.floor((gp + m) * 255 + 0.5),
+        math.floor((bp + m) * 255 + 0.5)
+end
+
 function updateKeyboardColor()
     local color
 
@@ -161,7 +216,11 @@ function updateKeyboardColor()
     -- debug
     -- noctalia.notify(r.."/"..g.."/"..b)
 
-    -- r, g, b = increaseSaturation(r, g, b, 1.3)
+    -- increase saturation only for system colors
+    -- because manually picked user can increase by himself
+    if noctalia.state.get("sync-keyboard-color") then
+        r, g, b = increaseSaturation(r, g, b, SATURATION_MULTIPLIER)
+    end
 
     call("SetKeyboardColor", "uuu", {
         tostring(r),
