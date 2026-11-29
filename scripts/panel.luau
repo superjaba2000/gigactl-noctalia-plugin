@@ -183,7 +183,7 @@ local function createPanel()
                 }),
                 ui.toggle({
                     flexGrow = 0,
-                    checked = keyboardColorSync,
+                    checked = syncKeyboardColor,
                     onChange = function(value)
                         noctalia.state.set("sync-keyboard-color", value == "true")
                         rerender()

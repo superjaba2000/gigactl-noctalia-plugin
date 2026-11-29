@@ -1,4 +1,4 @@
-local UPDATE_INTERVAL = 800
+local UPDATE_INTERVAL = 8000
 
 local SERVICE = "io.github.smairio.gigactl"
 local PATH = "/io/github/smairio/gigactl"
@@ -132,16 +132,18 @@ noctalia.state.watch("keyboard-brightness", function(brightness)
     end)
 end)
 
-function normalizeColor(color)
-
-end
-
 function updateKeyboardColor()
     local color
 
     if noctalia.state.get("sync-keyboard-color") then
         local key = noctalia.state.get("system-color-key") or "primary"
         color = noctalia.getColor(key) or "#FFFFFF"
+
+        if noctalia.state.get("keyboard-color") ~= color then
+            ignoreWatch = true
+            noctalia.state.set("keyboard-color", color)
+            ignoreWatch = false
+        end
     else
         color = noctalia.state.get("keyboard-color") or "#FFFFFF"
     end
@@ -155,6 +157,9 @@ function updateKeyboardColor()
     local r = tonumber(hex:sub(1, 2), 16)
     local g = tonumber(hex:sub(3, 4), 16)
     local b = tonumber(hex:sub(5, 6), 16)
+
+    -- debug
+    -- noctalia.notify(r.."/"..g.."/"..b)
 
     -- r, g, b = increaseSaturation(r, g, b, 1.3)
 
@@ -178,6 +183,22 @@ noctalia.state.watch("keyboard-color", function(color)
     updateKeyboardColor()
 end)
 
+noctalia.state.watch("sync-keyboard-color", function(color)
+    if ignoreWatch then
+        return
+    end
+
+    updateKeyboardColor()
+end)
+
+noctalia.state.watch("system-color-key", function(color)
+    if ignoreWatch then
+        return
+    end
+
+    updateKeyboardColor()
+end)
+
 -- Get current data
 
 function update()
@@ -193,6 +214,33 @@ function update()
 
         ignoreWatch = true
         noctalia.state.set("active-profile", profile)
+        ignoreWatch = false
+    end)
+
+    readProperty("KeyboardState", function(result)
+        if result.exitCode ~= 0 then
+            noctalia.notify("Failed to read keyboard state")
+            return
+        end
+
+        local enabled, r, g, b, brightness =
+            result.stdout:match("(%w+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%d+)")
+
+        if not brightness then
+            noctalia.log("gigactl: failed to parse KeyboardState: " .. tostring(result.stdout))
+            return
+        end
+
+        brightness = tonumber(brightness)
+        r = tonumber(r)
+        g = tonumber(g)
+        b = tonumber(b)
+
+        ignoreWatch = true
+
+        noctalia.state.set("keyboard-brightness", brightness)
+        noctalia.state.set("keyboard-color", string.format("#%02X%02X%02X", r, g, b))
+
         ignoreWatch = false
     end)
 end
