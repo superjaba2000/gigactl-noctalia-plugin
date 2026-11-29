@@ -2,6 +2,8 @@ local SERVICE = "io.github.smairio.gigactl"
 local PATH = "/io/github/smairio/gigactl"
 local INTERFACE = "io.github.smairio.gigactl.Control"
 
+-- Gigactl API
+
 function call(method, signature, arguments, callback)
     local command = {
         "busctl",
@@ -33,24 +35,7 @@ function readProperty(property, callback)
     }, callback)
 end
 
-noctalia.state.watch("keyboard-brightness", function(brightness)
-    brightness = tonumber(brightness)
-
-    if not brightness or brightness < 0 or brightness > 255 then
-        noctalia.notify(noctalia.tr("messages.invalid_brightness"))
-        return
-    end
-
-    call("SetKeyboardBrightness", "u", {
-        tostring(math.floor(brightness)),
-    }, function(result)
-        if result.exitCode ~= 0 then
-            noctalia.notify(noctalia.tr("messages.brightness_error") .. tostring(result.stderr))
-            noctalia.log("gigactl: failed to set keyboard brightness to " .. tostring(brightness) .. ": " .. tostring(result.stderr))
-            return
-        end
-    end)
-end)
+-- Cooling
 
 function updateManualFanSpeed() 
     local speed = noctalia.state.get("manual-fan-speed") or 24
@@ -108,4 +93,67 @@ end)
 
 noctalia.state.watch("manual-fan-speed", function(speed)
     updateManualFanSpeed()
+end)
+
+-- Keyboard
+
+noctalia.state.watch("keyboard-brightness", function(brightness)
+    brightness = tonumber(brightness)
+
+    if not brightness or brightness < 0 or brightness > 255 then
+        noctalia.notify(noctalia.tr("messages.invalid_brightness"))
+        return
+    end
+
+    call("SetKeyboardBrightness", "u", {
+        tostring(math.floor(brightness)),
+    }, function(result)
+        if result.exitCode ~= 0 then
+            noctalia.notify(noctalia.tr("messages.brightness_error") .. tostring(result.stderr))
+            noctalia.log("gigactl: failed to set keyboard brightness to " .. tostring(brightness) .. ": " .. tostring(result.stderr))
+            return
+        end
+    end)
+end)
+
+function normalizeColor(color)
+
+end
+
+function updateKeyboardColor()
+    local color
+
+    if noctalia.state.get("sync-keyboard-color") then
+        local key = noctalia.state.get("system-color-key") or "primary"
+        color = noctalia.getColor(key) or "#FFFFFF"
+    else
+        color = noctalia.state.get("keyboard-color") or "#FFFFFF"
+    end
+
+    local hex = color:match("^#(%x%x%x%x%x%x)$")
+    if not hex then
+        noctalia.notify(noctalia.tr("messages.invalid_color"))
+        return
+    end
+
+    local r = tonumber(hex:sub(1, 2), 16)
+    local g = tonumber(hex:sub(3, 4), 16)
+    local b = tonumber(hex:sub(5, 6), 16)
+
+    -- r, g, b = increaseSaturation(r, g, b, 1.3)
+
+    call("SetKeyboardColor", "uuu", {
+        tostring(r),
+        tostring(g),
+        tostring(b),
+    }, function(result)
+        if result.exitCode ~= 0 then
+            noctalia.notify(noctalia.tr("messages.color_error") .. tostring(result.stderr))
+            return
+        end
+    end)
+end
+
+noctalia.state.watch("keyboard-color", function(color)
+    updateKeyboardColor()
 end)

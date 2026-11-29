@@ -19,7 +19,7 @@ local function createPanel()
     local GPUFanSpeed = noctalia.state.get("gpu-fan-speed") or 0
     local keyboardColor = noctalia.state.get("keyboard-color") or "#FFFFFF"
     local keyboardBrightness = noctalia.state.get("keyboard-brightness") or 0
-    local keyboardColorSync = noctalia.state.get("keyboard-color-sync") or false
+    local syncKeyboardColor = noctalia.state.get("sync-keyboard-color") or false
     local systemColorKey = noctalia.state.get("system-color-key") or "secondary"
 
     local selectedColorKeyIndex = colorKeyMap[systemColorKey]
@@ -152,7 +152,7 @@ local function createPanel()
                 }),
                 ui.spacer({ flexGrow = 1 }),
                 ui.select({
-                    enabled = keyboardColorSync,
+                    enabled = syncKeyboardColor,
                     options = {
                         noctalia.tr("panel.keyboard.primary"),
                         noctalia.tr("panel.keyboard.secondary"),
@@ -185,7 +185,7 @@ local function createPanel()
                     flexGrow = 0,
                     checked = keyboardColorSync,
                     onChange = function(value)
-                        noctalia.state.set("keyboard-color-sync", value == "true")
+                        noctalia.state.set("sync-keyboard-color", value == "true")
                         rerender()
                     end,
                 }),
@@ -200,8 +200,8 @@ local function createPanel()
                     height = 20,
                     flexGrow = 3,
                     inputs = "hex",
-                    enabled = not keyboardColorSync,
-                    -- visible = not keyboardColorSync,
+                    enabled = not syncKeyboardColor,
+                    -- visible = not syncKeyboardColor,
                     onChange = function(color)
                         noctalia.state.set("keyboard-color", color)
                     end,
