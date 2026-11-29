@@ -1,6 +1,10 @@
+local UPDATE_INTERVAL = 800
+
 local SERVICE = "io.github.smairio.gigactl"
 local PATH = "/io/github/smairio/gigactl"
 local INTERFACE = "io.github.smairio.gigactl.Control"
+
+local ignoreWatch = false
 
 -- Gigactl API
 
@@ -62,6 +66,10 @@ function updateManualFanSpeed()
 end
 
 noctalia.state.watch("active-profile", function(profile)
+    if ignoreWatch then
+        return
+    end
+
     local profiles = {
         quiet = true,
         balanced = true,
@@ -92,12 +100,20 @@ noctalia.state.watch("active-profile", function(profile)
 end)
 
 noctalia.state.watch("manual-fan-speed", function(speed)
+    if ignoreWatch then
+        return
+    end
+
     updateManualFanSpeed()
 end)
 
 -- Keyboard
 
 noctalia.state.watch("keyboard-brightness", function(brightness)
+    if ignoreWatch then
+        return
+    end
+    
     brightness = tonumber(brightness)
 
     if not brightness or brightness < 0 or brightness > 255 then
@@ -155,5 +171,28 @@ function updateKeyboardColor()
 end
 
 noctalia.state.watch("keyboard-color", function(color)
+    if ignoreWatch then
+        return
+    end
+
     updateKeyboardColor()
 end)
+
+-- Get current data
+
+function update()
+    noctalia.setUpdateInterval(UPDATE_INTERVAL)
+
+    readProperty("ActiveProfile", function(result)
+        if result.exitCode ~= 0 then
+            noctalia.notify(noctalia.tr("messages.read_profile_error"))
+            return
+        end
+
+        local profile = result.stdout:match('"([^"]+)"')
+
+        ignoreWatch = true
+        noctalia.state.set("active-profile", profile)
+        ignoreWatch = false
+    end)
+end

@@ -222,7 +222,20 @@ noctalia.state.watch("active-profile", function(profile)
     rerender()
 end)
 
-noctalia.state.watch("keyboard-brightness", function(profile)
+noctalia.state.watch("manual-fan-speed", function(speed)
+    rerender()
+end)
+
+
+noctalia.state.watch("keyboard-brightness", function(brightness)
+    rerender()
+end)
+
+noctalia.state.watch("keyboard-color", function(color)
+    rerender()
+end)
+
+noctalia.state.watch("sync-keyboard-color", function(sync)
     rerender()
 end)
 
