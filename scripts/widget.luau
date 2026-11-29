@@ -1,9 +1,12 @@
 local PLUGIN_ID = "superjaba2000/gigactl-noctalia-plugin"
 
 local ALWAYS_USE_GAUGE_GLYPH = true
+local DEFAULT_UPDATE_INTERVAL = 800
 
 function update()
-    noctalia.setUpdateInterval(1000)
+    local updateInterval = tonumber(noctalia.getConfig("update_interval"))
+        or DEFAULT_UPDATE_INTERVAL
+    noctalia.setUpdateInterval(updateInterval)
 
     glyphs = {
         ["quiet"] = "car-fan",

@@ -93,7 +93,9 @@ noctalia.state.watch("active-profile", function(profile)
             if result.exitCode ~= 0 then
                 noctalia.notify(noctalia.tr("messages.profile_error") .. tostring(result.stderr))
                 -- actually it will become "auto" (firmware), not "balanced"
+                ignoreWatch = true
                 noctalia.state.set("active-profile", "balanced")
+                ignoreWatch = false
                 return
             end
         end)
@@ -117,7 +119,7 @@ noctalia.state.watch("keyboard-brightness", function(brightness)
     
     brightness = tonumber(brightness)
 
-    if not brightness or brightness < 0 or brightness > 255 then
+    if not brightness or brightness < 0 or brightness > 100 then
         noctalia.notify(noctalia.tr("messages.invalid_brightness"))
         return
     end

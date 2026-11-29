@@ -14,7 +14,7 @@ A plugin for [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell) th
 - Manual fan speed control in **Manual** mode.
 - Keyboard backlight brightness adjustment.
 - Keyboard backlight color selection.
-- Option to synchronize the keyboard backlight color with the primary system color.
+- Option to synchronize the keyboard backlight color with a selected system color: **Primary**, **Secondary**, **Tertiary**, or **Error**.
 
 ## Dependencies
 
@@ -29,6 +29,14 @@ The plugin requires the **gigactl** utility to be installed separately.
 The plugin does not control the fans directly. All hardware control operations are handled by gigactl.
 
 **You must install and configure gigactl before installing this plugin.**
+
+## Plugin settings
+
+The plugin settings are available in Noctalia's plugin settings:
+
+- **Update interval** — how often the widget and service poll gigactl, in milliseconds (default: 800 ms).
+- **System color saturation** — saturation multiplier for the system color applied to the keyboard backlight (default: 1.4).
+This setting is useful because the keyboard's actual color often appears lighter than expected.
 
 ### Noctalia Shell
 
