@@ -190,12 +190,32 @@ local function increaseColorSaturation(r, g, b)
         math.floor((bp + m) * 255 + 0.5)
 end
 
+local function getSystemColor()
+    local key = noctalia.state.get("system-color-key") or "primary"
+    local color = noctalia.getColor(key) or "#FFFFFF"
+    local hex = color:match("^#(%x%x%x%x%x%x)$")
+
+    if not hex then
+        return nil
+    end
+
+    local r = tonumber(hex:sub(1, 2), 16)
+    local g = tonumber(hex:sub(3, 4), 16)
+    local b = tonumber(hex:sub(5, 6), 16)
+    r, g, b = increaseColorSaturation(r, g, b)
+
+    return string.format("#%02X%02X%02X", r, g, b)
+end
+
 function updateKeyboardColor()
     local color
 
     if noctalia.state.get("sync-keyboard-color") then
-        local key = noctalia.state.get("system-color-key") or "primary"
-        color = noctalia.getColor(key) or "#FFFFFF"
+        color = getSystemColor()
+        if not color then
+            noctalia.notify(noctalia.tr("messages.invalid_color"))
+            return
+        end
 
         if noctalia.state.get("keyboard-color") ~= color then
             ignoreWatch = true
@@ -218,12 +238,6 @@ function updateKeyboardColor()
 
     -- debug
     -- noctalia.notify(r.."/"..g.."/"..b)
-
-    -- increase saturation only for system colors
-    -- because manually picked user can increase by himself
-    if noctalia.state.get("sync-keyboard-color") then
-        r, g, b = increaseColorSaturation(r, g, b)
-    end
 
     call("SetKeyboardColor", "uuu", {
         tostring(r),
@@ -299,12 +313,19 @@ function update()
         r = tonumber(r)
         g = tonumber(g)
         b = tonumber(b)
-
-        ignoreWatch = true
+        local currentColor = string.format("#%02X%02X%02X", r, g, b)
 
         noctalia.state.set("keyboard-brightness", brightness)
-        noctalia.state.set("keyboard-color", string.format("#%02X%02X%02X", r, g, b))
 
-        ignoreWatch = false
+        if noctalia.state.get("sync-keyboard-color") then
+            local systemColor = getSystemColor()
+            if systemColor and currentColor ~= systemColor then
+                updateKeyboardColor()
+            end
+        elseif currentColor ~= noctalia.state.get("keyboard-color") then
+            ignoreWatch = true
+            noctalia.state.set("keyboard-color", currentColor)
+            ignoreWatch = false
+        end
     end)
 end

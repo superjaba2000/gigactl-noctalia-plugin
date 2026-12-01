@@ -224,7 +224,6 @@ noctalia.state.watch("manual-fan-speed", function(speed)
     rerender()
 end)
 
-
 noctalia.state.watch("keyboard-brightness", function(brightness)
     rerender()
 end)
