@@ -7,6 +7,71 @@ local INTERFACE = "io.github.smairio.gigactl.Control"
 
 local ignoreWatch = false
 
+local validSystemColorKeys = {
+    primary = true,
+    secondary = true,
+    tertiary = true,
+    error = true,
+}
+
+local function saveState()
+    local dir, dirErr = noctalia.pluginDataDir()
+    if not dir then
+        noctalia.log("Failed to get plugin data directory: " .. tostring(dirErr))
+        return
+    end
+
+    local data = {
+        syncKeyboardColor = noctalia.state.get("sync-keyboard-color"),
+        systemColorKey = noctalia.state.get("system-color-key"),
+    }
+
+    local json, encodeErr = noctalia.json.encode(data)
+    if not json then
+        noctalia.log("Failed to encode state: " .. tostring(encodeErr))
+        return
+    end
+
+    local ok, writeErr = noctalia.writeFile(dir .. "/state.json", json)
+    if not ok then
+        noctalia.log("Failed to save state: " .. tostring(writeErr))
+    end
+end
+
+local function loadState()
+    local dir, dirErr = noctalia.pluginDataDir()
+    if not dir then
+        noctalia.log("Failed to get plugin data directory: " .. tostring(dirErr))
+        return
+    end
+
+    local path = dir .. "/state.json"
+    if not noctalia.fileExists(path) then
+        return
+    end
+
+    local raw, readErr = noctalia.readFile(path)
+    if not raw then
+        noctalia.log("Failed to read saved state: " .. tostring(readErr))
+        return
+    end
+
+    local data, decodeErr = noctalia.json.decode(raw)
+    if type(data) ~= "table" then
+        noctalia.log("Failed to decode state: " .. tostring(decodeErr))
+        return
+    end
+
+    ignoreWatch = true
+    if type(data.syncKeyboardColor) == "boolean" then
+        noctalia.state.set("sync-keyboard-color", data.syncKeyboardColor)
+    end
+    if type(data.systemColorKey) == "string" and validSystemColorKeys[data.systemColorKey] then
+        noctalia.state.set("system-color-key", data.systemColorKey)
+    end
+    ignoreWatch = false
+end
+
 -- Gigactl API
 
 local function call(method, signature, arguments, callback)
@@ -261,6 +326,7 @@ noctalia.state.watch("sync-keyboard-color", function(color)
         return
     end
 
+    saveState()
     updateKeyboardColor()
 end)
 
@@ -269,8 +335,11 @@ noctalia.state.watch("system-color-key", function(color)
         return
     end
 
+    saveState()
     updateKeyboardColor()
 end)
+
+loadState()
 
 -- Get current data
 

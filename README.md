@@ -1,6 +1,13 @@
-# gigactl-noctalia-plugin
+# GigaCtl
 
-A plugin for [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell) that allows you to control cooling profiles and fan speeds on Gigabyte laptops using the [gigactl](https://github.com/smairio/gigactl) utility.
+Adds panel for controlling cooling profiles, fan speeds, and keyboard backlighting on supported Gigabyte laptops using [gigactl](https://github.com/smairio/gigactl).
+
+## Plugin
+
+| Field | Value |
+|---|---|
+| ID | `superjaba2000/gigactl` |
+| Entries | Bar widget: `gigactl`; panel: `panel`; service: `service` |
 
 ## Features
 
@@ -9,51 +16,38 @@ A plugin for [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell) th
   - **Balanced** — balanced operation.
   - **Performance** — high-performance mode.
   - **MAX** — maximum cooling.
-- Manual fan speed control in **Manual** mode.
+- Manual fan speed control in **Manual** mode. (doesn’t work well enough yet)
 - Keyboard backlight brightness adjustment.
 - Keyboard backlight color selection.
 - Option to synchronize the keyboard backlight color with a selected system color: **Primary**, **Secondary**, **Tertiary**, or **Error**.
 - Optional widget glyph that reflects the active cooling profile.
 
-## Dependencies
+## Settings
 
-### gigactl — required dependency
+| Setting | Type | Default | Description |
+|---|---|---:|---|
+| `update_interval` | int | 800 | Interval between widget and service polling updates, in milliseconds (100–5000, step 100). |
+| `saturation_multiplier` | double | 1.4 | Saturation multiplier applied to synchronized system colors (0.7–3.0, step 0.01). |
+| `show_profile_glyph` | bool | `false` | Widget setting. Show a glyph that reflects the active cooling profile instead of the default gauge. |
 
-The plugin requires the **gigactl** utility to be installed separately.
+## Requirements
 
-- Repository: [https://github.com/smairio/gigactl](https://github.com/smairio/gigactl)
-- The gigactl daemon must be installed and running.
-- The system D-Bus service must be available.
+- `gigactl` must be installed and its daemon must be running.
+- `busctl` must be available on `PATH`.
+- System D-Bus must be available.
+- Supported Gigabyte laptop hardware based on the Clevo platform.
 
-The plugin does not control the fans directly. All hardware control operations are handled by gigactl.
-
-**You must install and configure gigactl before installing this plugin.**
-
-## Plugin settings
-
-Plugin-wide settings are available in Noctalia's plugin settings:
-
-- **Update interval** — how often the widget and service poll gigactl, in milliseconds (100–5000 ms, default: 800 ms).
-- **System color saturation** — saturation multiplier for the system color applied to the keyboard backlight (0.7–3.0, default: 1.4). This can compensate for the keyboard backlight appearing less saturated than expected.
-
-The widget also has its own setting, **Show cooling profile glyph**. It is disabled by default; when enabled, the widget glyph reflects the active cooling profile.
-
-### Noctalia Shell
-
-- Noctalia Shell 5.5.0 or later.
-- Plugin API 43.
+The plugin delegates hardware control to `gigactl`; it does not control the fans or keyboard backlight directly.
 
 ## Usage
 
-1. Install and configure [gigactl](https://github.com/smairio/gigactl).
-2. Add the gigactl-noctalia-plugin to Noctalia Shell using this repository's URL.
-3. Add the gigactl widget to your panel.
+1. Install and configure [gigactl](https://github.com/smairio/gigactl), including its running daemon.
+2. Install this plugin in Noctalia Shell and add the `gigactl` widget to your panel.
+3. Click the widget to open the control panel, or run:
 
-## Acknowledgements
-
-Special thanks to [smairio](https://github.com/smairio) for creating **gigactl**, a utility that provides fan control, cooling profile management, and keyboard backlight control on Gigabyte laptops.
-
-This plugin is an independent integration of gigactl with Noctalia Shell.
+   ```sh
+   noctalia msg panel-toggle superjaba2000/gigactl:panel
+   ```
 
 ## Supported Devices
 
@@ -72,6 +66,13 @@ Pay attention to the device compatibility statuses:
 - **Expected to work** — expected to be compatible, but not yet tested in practice.
 
 Installation and operation on unsupported hardware are not guaranteed.
+
+## Acknowledgements
+
+Special thanks to [smairio](https://github.com/smairio) for creating **gigactl**, a utility that provides fan control, cooling profile management, and keyboard backlight control on Gigabyte laptops.
+
+This plugin is an independent integration of gigactl to Noctalia.
+
 
 ## License
 
