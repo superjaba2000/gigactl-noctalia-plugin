@@ -102,7 +102,9 @@ local function createPanel()
                     flexGrow = 1,
 
                     onChange = function(value)
-                        noctalia.state.set("manual-fan-speed", tonumber(value))
+                        speed = math.max(tonumber(value), 30)
+
+                        noctalia.state.set("manual-fan-speed", tonumber(speed))
                         rerender()
                     end,
 

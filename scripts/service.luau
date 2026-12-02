@@ -1,6 +1,8 @@
 local DEFAULT_UPDATE_INTERVAL = 800
 local DEFAULT_SATURATION_MULTIPLIER = 1.4
 
+local ALLOW_LOW_SPEED = false
+
 local SERVICE = "io.github.smairio.gigactl"
 local PATH = "/io/github/smairio/gigactl"
 local INTERFACE = "io.github.smairio.gigactl.Control"
@@ -80,6 +82,8 @@ local function dependenciesAvailable()
     -- "gigactl" binary is not exists, but there is "gfan" binary, which provided by gigactl
     local available = noctalia.commandExists("gfan") and noctalia.commandExists("busctl")
 
+    -- TODO check if gigactl daemon is available
+
     noctalia.state.set("dependencies-available", available)
 
     return available
@@ -134,6 +138,12 @@ local function updateManualFanSpeed()
         return
     end
 
+    -- prevent overheat
+    if speed < 30 and not ALLOW_LOW_SPEED then
+        noctalia.notify(noctalia.tr("messages.low_fan_speed"))
+        return
+    end
+
     call("SetFanDuty", "uu", {
         "0",
         tostring(math.floor(speed)),
@@ -142,7 +152,7 @@ local function updateManualFanSpeed()
             return
         end
 
-        noctalia.state.set("manual-fan-speed", 24)
+        noctalia.state.set("manual-fan-speed", 30)
         noctalia.state.set("active-profile", "balanced")
 
         noctalia.notify(noctalia.tr("messages.fan_error"))
@@ -382,7 +392,7 @@ function update()
 
     readProperty("KeyboardState", function(result)
         if result.exitCode ~= 0 then
-            noctalia.notify("Failed to read keyboard state")
+            noctalia.notify(noctalia.tr("messages.read_keyboard_state_error"))
             return
         end
 

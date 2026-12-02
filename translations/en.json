@@ -41,10 +41,12 @@
   },
   "messages": {
     "invalid_speed": "Invalid fan speed.",
-    "fan_error": "Failed to set fan speed after several attempts. Check the log.",
+    "low_fan_speed": "Fan speeds below 30% are blocked to help prevent overheating.",
+    "fan_error": "Failed to set fan speed.",
     "unknown_profile": "Unknown cooling profile: ",
     "profile_error": "Failed to set cooling profile: ",
     "read_profile_error": "Failed to read the active cooling profile.",
+    "read_keyboard_state_error": "Failed to read keyboard state.",
     "invalid_brightness": "Invalid keyboard brightness.",
     "brightness_error": "Failed to set keyboard brightness: ",
     "invalid_color": "Invalid keyboard color.",
