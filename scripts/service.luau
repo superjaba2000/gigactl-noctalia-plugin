@@ -14,6 +14,8 @@ local validSystemColorKeys = {
     error = true,
 }
 
+-- Save and load state beetween sessions (syncKeyboardColor and systemColorKey)
+
 local function saveState()
     local dir, dirErr = noctalia.pluginDataDir()
     if not dir then
@@ -74,7 +76,20 @@ end
 
 -- Gigactl API
 
+local function dependenciesAvailable()
+    -- "gigactl" binary is not exists, but there is "gfan" binary, which provided by gigactl
+    local available = noctalia.commandExists("gfan") and noctalia.commandExists("busctl")
+
+    noctalia.state.set("dependencies-available", available)
+
+    return available
+end
+
 local function call(method, signature, arguments, callback)
+    if not dependenciesAvailable() then
+        return
+    end
+
     local command = {
         "busctl",
         "--system",
@@ -94,6 +109,10 @@ local function call(method, signature, arguments, callback)
 end
 
 local function readProperty(property, callback)
+    if not dependenciesAvailable() then
+        return
+    end
+
     noctalia.runAsync({
         "busctl",
         "--system",

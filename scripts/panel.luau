@@ -12,6 +12,20 @@ local colorKeyMap = {
 }
 
 local function createPanel()
+    local dependenciesAvailable = noctalia.state.get("dependencies-available") or false
+
+    if not dependenciesAvailable then
+        return ui.column({
+            gap = 8,
+            padding = 0,
+        }, {
+            ui.row({ gap = 8, align = "center" }, {
+                ui.glyph({ name = "exclamation-triangle", size = 18, color = "text-muted"}),
+                ui.label({ text = noctalia.tr("panel.dependencies.missing"), fontWeight = "bold", fontSize = 14 }),
+            }),
+        })
+    end
+
     local activeProfile = noctalia.state.get("active-profile") or "unknown"
     local manualFanSpeed = noctalia.state.get("manual-fan-speed") or 0
     local keyboardColor = noctalia.state.get("keyboard-color") or "#FFFFFF"
@@ -232,6 +246,10 @@ noctalia.state.watch("keyboard-color", function(color)
 end)
 
 noctalia.state.watch("sync-keyboard-color", function(sync)
+    rerender()
+end)
+
+noctalia.state.watch("dependencies-available", function(available)
     rerender()
 end)
 

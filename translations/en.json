@@ -16,6 +16,9 @@
     }
   },
   "panel": {
+    "dependencies": {
+      "missing": "Required dependencies are missing!\nInstall gigactl and make sure busctl is available."
+    },
     "cooling": {
       "title": "Cooling profile",
       "quiet": "Quiet",
