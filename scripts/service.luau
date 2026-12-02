@@ -9,7 +9,7 @@ local ignoreWatch = false
 
 -- Gigactl API
 
-function call(method, signature, arguments, callback)
+local function call(method, signature, arguments, callback)
     local command = {
         "busctl",
         "--system",
@@ -28,7 +28,7 @@ function call(method, signature, arguments, callback)
     noctalia.runAsync(command, callback)
 end
 
-function readProperty(property, callback)
+local function readProperty(property, callback)
     noctalia.runAsync({
         "busctl",
         "--system",
@@ -42,7 +42,7 @@ end
 
 -- Cooling
 
-function updateManualFanSpeed() 
+local function updateManualFanSpeed() 
     local speed = noctalia.state.get("manual-fan-speed") or 24
 
     if not speed or speed < 0 or speed > 100 then
@@ -207,7 +207,7 @@ local function getSystemColor()
     return string.format("#%02X%02X%02X", r, g, b)
 end
 
-function updateKeyboardColor()
+local function updateKeyboardColor()
     local color
 
     if noctalia.state.get("sync-keyboard-color") then
@@ -235,9 +235,6 @@ function updateKeyboardColor()
     local r = tonumber(hex:sub(1, 2), 16)
     local g = tonumber(hex:sub(3, 4), 16)
     local b = tonumber(hex:sub(5, 6), 16)
-
-    -- debug
-    -- noctalia.notify(r.."/"..g.."/"..b)
 
     call("SetKeyboardColor", "uuu", {
         tostring(r),

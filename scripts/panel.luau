@@ -1,3 +1,4 @@
+-- keep constant width
 local function formatPercentage(value)
     local text = tostring(value) .. "%"
     return string.rep(" ", 4 - #text) .. text
@@ -13,8 +14,6 @@ local colorKeyMap = {
 local function createPanel()
     local activeProfile = noctalia.state.get("active-profile") or "unknown"
     local manualFanSpeed = noctalia.state.get("manual-fan-speed") or 0
-    -- local CPUFanSpeed = noctalia.state.get("cpu-fan-speed") or 0
-    -- local GPUFanSpeed = noctalia.state.get("gpu-fan-speed") or 0
     local keyboardColor = noctalia.state.get("keyboard-color") or "#FFFFFF"
     local keyboardBrightness = noctalia.state.get("keyboard-brightness") or 0
     local syncKeyboardColor = noctalia.state.get("sync-keyboard-color") or false

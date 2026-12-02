@@ -1,5 +1,11 @@
 {
   "settings": {
+    "widget": {
+      "show_profile_glyph": {
+        "label": "Show cooling profile glyph",
+        "description": "Use a glyph that reflects the active cooling profile instead of the default gauge."
+      }
+    },
     "interval": {
       "label": "Update interval",
       "description": "How often the service checks gigactl, in ms."

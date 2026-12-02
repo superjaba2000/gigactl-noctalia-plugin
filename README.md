@@ -1,5 +1,3 @@
-[English](README.md) | [Русский](README.ru.md)
-
 # gigactl-noctalia-plugin
 
 A plugin for [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell) that allows you to control cooling profiles and fan speeds on Gigabyte laptops using the [gigactl](https://github.com/smairio/gigactl) utility.
@@ -15,6 +13,7 @@ A plugin for [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell) th
 - Keyboard backlight brightness adjustment.
 - Keyboard backlight color selection.
 - Option to synchronize the keyboard backlight color with a selected system color: **Primary**, **Secondary**, **Tertiary**, or **Error**.
+- Optional widget glyph that reflects the active cooling profile.
 
 ## Dependencies
 
@@ -32,11 +31,12 @@ The plugin does not control the fans directly. All hardware control operations a
 
 ## Plugin settings
 
-The plugin settings are available in Noctalia's plugin settings:
+Plugin-wide settings are available in Noctalia's plugin settings:
 
-- **Update interval** — how often the widget and service poll gigactl, in milliseconds (default: 800 ms).
-- **System color saturation** — saturation multiplier for the system color applied to the keyboard backlight (default: 1.4).
-This setting is useful because the keyboard's actual color often appears lighter than expected.
+- **Update interval** — how often the widget and service poll gigactl, in milliseconds (100–5000 ms, default: 800 ms).
+- **System color saturation** — saturation multiplier for the system color applied to the keyboard backlight (0.7–3.0, default: 1.4). This can compensate for the keyboard backlight appearing less saturated than expected.
+
+The widget also has its own setting, **Show cooling profile glyph**. It is disabled by default; when enabled, the widget glyph reflects the active cooling profile.
 
 ### Noctalia Shell
 
